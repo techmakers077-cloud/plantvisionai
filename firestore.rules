@@ -1,0 +1,391 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() <= 160 &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.xpBalance is int && data.xpBalance >= 0 && data.xpBalance <= 10000000 &&
+             data.tokenBalance is int && data.tokenBalance >= 0 && data.tokenBalance <= 10000000 &&
+             data.totalScans is int && data.totalScans >= 0 &&
+             data.totalCareActions is int && data.totalCareActions >= 0 &&
+             data.totalPhotoCreations is int && data.totalPhotoCreations >= 0 &&
+             data.mascotMood in ['idle', 'happy', 'curious', 'thinking', 'celebrating', 'concerned', 'sleeping', 'encouraging'] &&
+             data.mascotMessage is string && data.mascotMessage.size() <= 280 &&
+             data.remindersEnabled is bool &&
+             data.weeklyReviewEnabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPlantProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.species is string && data.species.size() >= 1 && data.species.size() <= 120 &&
+             data.scientificName is string && data.scientificName.size() <= 120 &&
+             data.location is string && data.location.size() <= 80 &&
+             data.healthStatus in ['healthy', 'watch', 'attention', 'unknown'] &&
+             data.wateringIntervalDays is int && data.wateringIntervalDays >= 1 && data.wateringIntervalDays <= 90 &&
+             data.fertilizingIntervalDays is int && data.fertilizingIntervalDays >= 7 && data.fertilizingIntervalDays <= 180 &&
+             data.soilCheckGuidance is string && data.soilCheckGuidance.size() <= 400 &&
+             data.notes is string && data.notes.size() <= 1000 &&
+             data.mainPhotoPath is string && data.mainPhotoPath.size() <= 500 &&
+             (!('lastWateredAt' in data) || data.lastWateredAt == null || isValidTimestamp(data.lastWateredAt)) &&
+             (!('lastFertilizedAt' in data) || data.lastFertilizedAt == null || isValidTimestamp(data.lastFertilizedAt)) &&
+             (!('lastScannedAt' in data) || data.lastScannedAt == null || isValidTimestamp(data.lastScannedAt)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPlantScan(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.plantId is string && data.plantId.size() <= 128 &&
+             data.plantName is string && data.plantName.size() <= 80 &&
+             data.identifiedSpecies is string && data.identifiedSpecies.size() >= 1 && data.identifiedSpecies.size() <= 120 &&
+             data.confidencePercent is int && data.confidencePercent >= 0 && data.confidencePercent <= 100 &&
+             data.lowConfidence is bool &&
+             data.overallStatus in ['healthy', 'watch', 'attention', 'retake_needed'] &&
+             data.leafCondition is string && data.leafCondition.size() <= 400 &&
+             data.yellowingObservation is string && data.yellowingObservation.size() <= 300 &&
+             data.visibleDamage is string && data.visibleDamage.size() <= 300 &&
+             data.soilAppearance is string && data.soilAppearance.size() <= 300 &&
+             isValidStringList(data.detectedCategories, 10) &&
+             isValidStringList(data.possibleSymptoms, 10) &&
+             isValidStringList(data.suggestedNextSteps, 10) &&
+             data.cautionNote is string && data.cautionNote.size() <= 300 &&
+             data.topLeafPhotoPath is string && data.topLeafPhotoPath.size() <= 500 &&
+             data.undersidePhotoPath is string && data.undersidePhotoPath.size() <= 500 &&
+             data.soilPhotoPath is string && data.soilPhotoPath.size() <= 500 &&
+             data.wholePlantPhotoPath is string && data.wholePlantPhotoPath.size() <= 500 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCareLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.plantId is string && data.plantId.size() >= 1 && data.plantId.size() <= 128 &&
+             data.plantName is string && data.plantName.size() >= 1 && data.plantName.size() <= 80 &&
+             data.careType in ['water', 'fertilize', 'mist', 'prune', 'repot', 'soil_check', 'weekly_review'] &&
+             data.soilObservation is string && data.soilObservation.size() <= 200 &&
+             data.notes is string && data.notes.size() <= 400 &&
+             data.xpAwarded is int && data.xpAwarded >= 0 && data.xpAwarded <= 500 &&
+             data.tokensAwarded is int && data.tokensAwarded >= 0 && data.tokensAwarded <= 500 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidXpTransaction(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.actionType in ['first_plant', 'first_scan', 'regular_scan', 'care_activity', 'growth_photo', 'weekly_review', 'milestone'] &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 160 &&
+             data.amount is int && data.amount >= 1 && data.amount <= 500 &&
+             data.dedupKey is string && data.dedupKey.size() >= 1 && data.dedupKey.size() <= 128 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidTokenTransaction(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.direction in ['earn', 'spend'] &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 160 &&
+             data.amount is int && data.amount >= 1 && data.amount <= 1000 &&
+             data.balanceAfter is int && data.balanceAfter >= 0 && data.balanceAfter <= 10000000 &&
+             data.referenceId is string && data.referenceId.size() <= 128 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAchievement(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.code is string && data.code.size() >= 1 && data.code.size() <= 64 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 200 &&
+             data.xpBonus is int && data.xpBonus >= 0 && data.xpBonus <= 500 &&
+             data.tokenBonus is int && data.tokenBonus >= 0 && data.tokenBonus <= 500 &&
+             isValidTimestamp(data.unlockedAt);
+    }
+
+    function isValidPhotoMemory(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.plantId is string && data.plantId.size() <= 128 &&
+             data.plantName is string && data.plantName.size() >= 1 && data.plantName.size() <= 80 &&
+             data.caption is string && data.caption.size() <= 240 &&
+             data.styleCode in ['original', 'modern_cinematic', 'four_frame_strip', 'botanical_editorial', 'film_inspired', 'minimalist_studio', 'growth_comparison'] &&
+             data.originalPhotoPath is string && data.originalPhotoPath.size() >= 1 && data.originalPhotoPath.size() <= 500 &&
+             data.editedPhotoPath is string && data.editedPhotoPath.size() <= 500 &&
+             data.photoBoothCreation is bool &&
+             data.tokenCost is int && data.tokenCost >= 0 && data.tokenCost <= 500 &&
+             data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 40 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'xpBalance', 'tokenBalance',
+                         'totalScans', 'totalCareActions', 'totalPhotoCreations',
+                         'mascotMood', 'mascotMessage', 'remindersEnabled', 'weeklyReviewEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'photoUrl', 'xpBalance', 'tokenBalance',
+                         'totalScans', 'totalCareActions', 'totalPhotoCreations',
+                         'mascotMood', 'mascotMessage', 'remindersEnabled', 'weeklyReviewEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().xpBalance <= 100 &&
+                       incoming().tokenBalance <= 100 &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Profile & notification preferences update
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'photoUrl', 'remindersEnabled', 'weeklyReviewEnabled', 'updatedAt'
+                         ]) ||
+                         // Action 2: Sprout mascot state update
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'mascotMood', 'mascotMessage', 'updatedAt'
+                         ]) ||
+                         // Action 3: Reward & economy balance update (bounded delta per action)
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'xpBalance', 'tokenBalance', 'totalScans', 'totalCareActions',
+                             'totalPhotoCreations', 'mascotMood', 'mascotMessage', 'updatedAt'
+                           ]) &&
+                           incoming().xpBalance >= existing().xpBalance &&
+                           (incoming().xpBalance - existing().xpBalance) <= 500 &&
+                           (incoming().tokenBalance - existing().tokenBalance) <= 500 &&
+                           (existing().tokenBalance - incoming().tokenBalance) <= 500
+                         )
+                       );
+
+      allow delete: if false;
+
+      // Plants subcollection
+      match /plants/{plantId} {
+        allow get: if isOwner(userId) && isValidId(plantId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(plantId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'species', 'scientificName', 'location',
+                           'healthStatus', 'wateringIntervalDays', 'fertilizingIntervalDays',
+                           'soilCheckGuidance', 'notes', 'mainPhotoPath', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'species', 'scientificName', 'location',
+                           'healthStatus', 'wateringIntervalDays', 'fertilizingIntervalDays',
+                           'soilCheckGuidance', 'notes', 'mainPhotoPath',
+                           'lastWateredAt', 'lastFertilizedAt', 'lastScannedAt',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPlantProfile(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(plantId) &&
+                         isValidPlantProfile(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action 1: Edit plant profile details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'species', 'scientificName', 'location',
+                             'wateringIntervalDays', 'fertilizingIntervalDays',
+                             'soilCheckGuidance', 'notes', 'mainPhotoPath', 'updatedAt'
+                           ]) ||
+                           // Action 2: Record care or scan status update
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'healthStatus', 'lastWateredAt', 'lastFertilizedAt',
+                             'lastScannedAt', 'soilCheckGuidance', 'mainPhotoPath', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(plantId);
+      }
+
+      // AI Plant Doctor Scans subcollection (immutable history)
+      match /scans/{scanId} {
+        allow get: if isOwner(userId) && isValidId(scanId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(scanId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'plantId', 'plantName', 'identifiedSpecies',
+                           'confidencePercent', 'lowConfidence', 'overallStatus',
+                           'leafCondition', 'yellowingObservation', 'visibleDamage',
+                           'soilAppearance', 'detectedCategories', 'possibleSymptoms',
+                           'suggestedNextSteps', 'cautionNote', 'topLeafPhotoPath',
+                           'undersidePhotoPath', 'soilPhotoPath', 'wholePlantPhotoPath',
+                           'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'plantId', 'plantName', 'identifiedSpecies',
+                           'confidencePercent', 'lowConfidence', 'overallStatus',
+                           'leafCondition', 'yellowingObservation', 'visibleDamage',
+                           'soilAppearance', 'detectedCategories', 'possibleSymptoms',
+                           'suggestedNextSteps', 'cautionNote', 'topLeafPhotoPath',
+                           'undersidePhotoPath', 'soilPhotoPath', 'wholePlantPhotoPath',
+                           'createdAt'
+                         ]) &&
+                         isValidPlantScan(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(scanId);
+      }
+
+      // Care Logs subcollection (immutable history)
+      match /care_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'plantId', 'plantName', 'careType',
+                           'soilObservation', 'notes', 'xpAwarded', 'tokensAwarded', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'plantId', 'plantName', 'careType',
+                           'soilObservation', 'notes', 'xpAwarded', 'tokensAwarded', 'createdAt'
+                         ]) &&
+                         isValidCareLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      // XP Transactions subcollection (immutable ledger, doc ID = dedupKey)
+      match /xp_transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'actionType', 'description', 'amount', 'dedupKey', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'actionType', 'description', 'amount', 'dedupKey', 'createdAt'
+                         ]) &&
+                         isValidXpTransaction(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Plant Token Transactions subcollection (immutable ledger)
+      match /token_transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'direction', 'reason', 'amount', 'balanceAfter', 'referenceId', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'direction', 'reason', 'amount', 'balanceAfter', 'referenceId', 'createdAt'
+                         ]) &&
+                         isValidTokenTransaction(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Achievements subcollection (immutable unlocked milestones)
+      match /achievements/{achievementId} {
+        allow get: if isOwner(userId) && isValidId(achievementId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(achievementId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'code', 'title', 'description', 'xpBonus', 'tokenBonus', 'unlockedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'code', 'title', 'description', 'xpBonus', 'tokenBonus', 'unlockedAt'
+                         ]) &&
+                         isValidAchievement(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Photo Memories & Cinematic Photo Booth subcollection
+      match /photo_memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'plantId', 'plantName', 'caption', 'styleCode',
+                           'originalPhotoPath', 'editedPhotoPath', 'photoBoothCreation',
+                           'tokenCost', 'dateLabel', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'plantId', 'plantName', 'caption', 'styleCode',
+                           'originalPhotoPath', 'editedPhotoPath', 'photoBoothCreation',
+                           'tokenCost', 'dateLabel', 'createdAt'
+                         ]) &&
+                         isValidPhotoMemory(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         isValidPhotoMemory(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['caption']);
+
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-plantvis-cea2aa8d-7ea7-4188-92d2-b2a6ab5c7700</string>
+    <string name="recaptcha_site_key" translatable="false">6LemsEYuAAAAANNLPVVzR__3c5yCixEBBXVBQTlj</string>
+</resources>

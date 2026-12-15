@@ -1,0 +1,293 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, cumulative XP, independent Plant Token wallet, Sprout mascot state, and notification settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Display name shown in dashboard greetings." },
+        "email": { "type": "string", "description": "User email from Google Sign-In." },
+        "photoUrl": { "type": "string", "description": "Optional avatar photo URL." },
+        "xpBalance": { "type": "integer", "description": "Cumulative XP earned from plant care (no player levels)." },
+        "tokenBalance": { "type": "integer", "description": "Independent Plant Token wallet balance (>= 0)." },
+        "totalScans": { "type": "integer", "description": "Total guided plant scans completed." },
+        "totalCareActions": { "type": "integer", "description": "Total care tasks logged." },
+        "totalPhotoCreations": { "type": "integer", "description": "Total cinematic Photo Booth creations." },
+        "mascotMood": {
+          "type": "string",
+          "enum": ["idle", "happy", "curious", "thinking", "celebrating", "concerned", "sleeping", "encouraging"],
+          "description": "Current Sprout mascot emotional state."
+        },
+        "mascotMessage": { "type": "string", "description": "Personalized message from Sprout." },
+        "remindersEnabled": { "type": "boolean", "description": "Whether care reminders are enabled." },
+        "weeklyReviewEnabled": { "type": "boolean", "description": "Whether weekly plant review reminders are enabled." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "xpBalance",
+        "tokenBalance",
+        "totalScans",
+        "totalCareActions",
+        "totalPhotoCreations",
+        "mascotMood",
+        "mascotMessage",
+        "remindersEnabled",
+        "weeklyReviewEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlantProfile": {
+      "title": "PlantProfile",
+      "description": "A user's personal plant profile in My Garden.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "name": { "type": "string", "description": "Custom name given to the plant." },
+        "species": { "type": "string", "description": "Common plant species name." },
+        "scientificName": { "type": "string", "description": "Botanical scientific name." },
+        "location": { "type": "string", "description": "Indoor/outdoor spot where the plant lives." },
+        "healthStatus": {
+          "type": "string",
+          "enum": ["healthy", "watch", "attention", "unknown"],
+          "description": "Latest visible plant health status."
+        },
+        "wateringIntervalDays": { "type": "integer", "description": "Suggested soil-check cadence in days." },
+        "fertilizingIntervalDays": { "type": "integer", "description": "Suggested fertilizing cadence in days." },
+        "soilCheckGuidance": { "type": "string", "description": "Species-aware soil-check guidance before watering." },
+        "notes": { "type": "string", "description": "Personal care notes." },
+        "mainPhotoPath": { "type": "string", "description": "Local URI/file path to the main plant photograph." },
+        "lastWateredAt": { "type": "string", "format": "date-time", "description": "Optional last watered server timestamp." },
+        "lastFertilizedAt": { "type": "string", "format": "date-time", "description": "Optional last fertilized server timestamp." },
+        "lastScannedAt": { "type": "string", "format": "date-time", "description": "Optional last AI scan server timestamp." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "name",
+        "species",
+        "scientificName",
+        "location",
+        "healthStatus",
+        "wateringIntervalDays",
+        "fertilizingIntervalDays",
+        "soilCheckGuidance",
+        "notes",
+        "mainPhotoPath",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlantScan": {
+      "title": "PlantScan",
+      "description": "Guided 4-stage AI Plant Doctor scan report and visible observations.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "plantId": { "type": "string" },
+        "plantName": { "type": "string" },
+        "identifiedSpecies": { "type": "string" },
+        "confidencePercent": { "type": "integer" },
+        "lowConfidence": { "type": "boolean" },
+        "overallStatus": {
+          "type": "string",
+          "enum": ["healthy", "watch", "attention", "retake_needed"]
+        },
+        "leafCondition": { "type": "string" },
+        "yellowingObservation": { "type": "string" },
+        "visibleDamage": { "type": "string" },
+        "soilAppearance": { "type": "string" },
+        "detectedCategories": { "type": "array" },
+        "possibleSymptoms": { "type": "array" },
+        "suggestedNextSteps": { "type": "array" },
+        "cautionNote": { "type": "string" },
+        "topLeafPhotoPath": { "type": "string" },
+        "undersidePhotoPath": { "type": "string" },
+        "soilPhotoPath": { "type": "string" },
+        "wholePlantPhotoPath": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "plantId",
+        "plantName",
+        "identifiedSpecies",
+        "confidencePercent",
+        "lowConfidence",
+        "overallStatus",
+        "leafCondition",
+        "yellowingObservation",
+        "visibleDamage",
+        "soilAppearance",
+        "detectedCategories",
+        "possibleSymptoms",
+        "suggestedNextSteps",
+        "cautionNote",
+        "topLeafPhotoPath",
+        "undersidePhotoPath",
+        "soilPhotoPath",
+        "wholePlantPhotoPath",
+        "createdAt"
+      ]
+    },
+    "CareLog": {
+      "title": "CareLog",
+      "description": "Completed plant care activity log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "plantId": { "type": "string" },
+        "plantName": { "type": "string" },
+        "careType": {
+          "type": "string",
+          "enum": ["water", "fertilize", "mist", "prune", "repot", "soil_check", "weekly_review"]
+        },
+        "soilObservation": { "type": "string" },
+        "notes": { "type": "string" },
+        "xpAwarded": { "type": "integer" },
+        "tokensAwarded": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "plantId",
+        "plantName",
+        "careType",
+        "soilObservation",
+        "notes",
+        "xpAwarded",
+        "tokensAwarded",
+        "createdAt"
+      ]
+    },
+    "XpTransaction": {
+      "title": "XpTransaction",
+      "description": "Immutable cumulative XP reward ledger entry with deduplication key.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "actionType": {
+          "type": "string",
+          "enum": ["first_plant", "first_scan", "regular_scan", "care_activity", "growth_photo", "weekly_review", "milestone"]
+        },
+        "description": { "type": "string" },
+        "amount": { "type": "integer" },
+        "dedupKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "actionType", "description", "amount", "dedupKey", "createdAt"]
+    },
+    "TokenTransaction": {
+      "title": "TokenTransaction",
+      "description": "Immutable Plant Token wallet earn/spend transaction.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "direction": { "type": "string", "enum": ["earn", "spend"] },
+        "reason": { "type": "string" },
+        "amount": { "type": "integer" },
+        "balanceAfter": { "type": "integer" },
+        "referenceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "direction", "reason", "amount", "balanceAfter", "referenceId", "createdAt"]
+    },
+    "UserAchievement": {
+      "title": "UserAchievement",
+      "description": "Unlocked plant-care achievement or milestone.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "code": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "xpBonus": { "type": "integer" },
+        "tokenBonus": { "type": "integer" },
+        "unlockedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "code", "title", "description", "xpBonus", "tokenBonus", "unlockedAt"]
+    },
+    "PhotoMemory": {
+      "title": "PhotoMemory",
+      "description": "Saved plant growth photo or Cinematic Photo Booth keepsake preserving original separately.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "plantId": { "type": "string" },
+        "plantName": { "type": "string" },
+        "caption": { "type": "string" },
+        "styleCode": {
+          "type": "string",
+          "enum": [
+            "original",
+            "modern_cinematic",
+            "four_frame_strip",
+            "botanical_editorial",
+            "film_inspired",
+            "minimalist_studio",
+            "growth_comparison"
+          ]
+        },
+        "originalPhotoPath": { "type": "string" },
+        "editedPhotoPath": { "type": "string" },
+        "photoBoothCreation": { "type": "boolean" },
+        "tokenCost": { "type": "integer" },
+        "dateLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "plantId",
+        "plantName",
+        "caption",
+        "styleCode",
+        "originalPhotoPath",
+        "editedPhotoPath",
+        "photoBoothCreation",
+        "tokenCost",
+        "dateLabel",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, cumulative XP, Plant Token wallet, Sprout mood, and care preferences."
+    },
+    "/users/{userId}/plants/{plantId}": {
+      "schema": { "$ref": "#/entities/PlantProfile" },
+      "description": "Personal plant profiles in the user's digital garden."
+    },
+    "/users/{userId}/scans/{scanId}": {
+      "schema": { "$ref": "#/entities/PlantScan" },
+      "description": "Guided 4-stage AI Plant Doctor scan reports."
+    },
+    "/users/{userId}/care_logs/{logId}": {
+      "schema": { "$ref": "#/entities/CareLog" },
+      "description": "Completed plant care logs."
+    },
+    "/users/{userId}/xp_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/XpTransaction" },
+      "description": "Immutable XP transaction history with deduplication IDs."
+    },
+    "/users/{userId}/token_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/TokenTransaction" },
+      "description": "Immutable Plant Token wallet transactions."
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/UserAchievement" },
+      "description": "Unlocked user achievements and milestones."
+    },
+    "/users/{userId}/photo_memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/PhotoMemory" },
+      "description": "Plant Memories gallery and Cinematic Photo Booth keepsakes."
+    }
+  }
+}

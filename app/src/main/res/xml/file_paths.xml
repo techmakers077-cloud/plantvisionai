@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="plant_photos" path="plant_photos/" />
+    <files-path name="photobooth_keepsakes" path="photobooth_keepsakes/" />
+    <cache-path name="camera_cache" path="camera_captures/" />
+</paths>

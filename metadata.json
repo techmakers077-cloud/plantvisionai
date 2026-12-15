@@ -1,0 +1,6 @@
+{
+  "name": "PlantVision AI",
+  "description": "AI-powered plant care universe with Sprout, guided camera scanning, personal digital garden, XP and Plant Token economy, care planner, and cinematic Photo Booth.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
